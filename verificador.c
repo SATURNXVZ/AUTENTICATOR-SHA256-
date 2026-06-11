@@ -5,12 +5,12 @@
 
 #define BUFFER_SIZE 4096
 
-// ==================== IMPLEMENTAÇÃO SHA256 ====================
+// ==================== SHA256 IMPLEMENTATION ====================
 
 typedef struct {
     uint32_t estado[8];
     uint8_t buffer[64];
-    uint64_t contador;  // contador em BITS
+    uint64_t contador;  // counter in BITS
 } SHA256_CTX;
 
 static const uint32_t K[64] = {
@@ -117,32 +117,32 @@ static void sha256_final(SHA256_CTX *ctx, uint8_t *saida) {
     size_t pad_len;
     int i;
     
-    // Adiciona o byte 0x80
+    // Add byte 0x80
     padding[0] = 0x80;
     pad_len = 1;
     
-    // Calcula quanto padding é necessário
+    // Calculate padding length
     if (espaco < 56) {
         pad_len = 56 - espaco;
     } else {
         pad_len = 64 - espaco + 56;
     }
     
-    // Adiciona os bytes de padding (zeros)
+    // Add padding bytes (zeros)
     for (i = 1; i < pad_len; i++) {
         padding[i] = 0;
     }
     
-    // Atualiza com o padding
+    // Update with padding
     sha256_update(ctx, padding, pad_len);
     
-    // Adiciona o comprimento em bits (64 bits, big-endian)
+    // Add length in bits (64 bits, big-endian)
     for (i = 7; i >= 0; i--) {
         uint8_t byte = (contador_bits >> (i * 8)) & 0xFF;
         sha256_update(ctx, &byte, 1);
     }
     
-    // Converte o estado final para bytes
+    // Convert final state to bytes
     for (i = 0; i < 8; i++) {
         saida[i*4]   = (ctx->estado[i] >> 24) & 0xFF;
         saida[i*4+1] = (ctx->estado[i] >> 16) & 0xFF;
@@ -158,7 +158,7 @@ static void sha256(const uint8_t *mensagem, size_t tamanho, uint8_t *saida) {
     sha256_final(&ctx, saida);
 }
 
-// ==================== FUNÇÕES DO VERIFICADOR ====================
+// ==================== VERIFIER FUNCTIONS ====================
 
 void hash_to_string(const uint8_t *hash, char *output) {
     for (int i = 0; i < 32; i++) {
@@ -185,7 +185,7 @@ int string_to_hash(const char *str, uint8_t *hash) {
 int calcular_hash_arquivo(const char *nome_arquivo, uint8_t *hash) {
     FILE *arquivo = fopen(nome_arquivo, "rb");
     if (arquivo == NULL) {
-        printf("Erro: Não foi possível abrir o arquivo '%s'\n", nome_arquivo);
+        printf("Erro: Nao foi possivel abrir o arquivo '%s'\n", nome_arquivo);
         return 0;
     }
     
@@ -224,7 +224,7 @@ int gerar_hash(const char *nome_arquivo) {
     
     FILE *hash_file = fopen(arquivo_hash, "w");
     if (hash_file == NULL) {
-        printf("Erro: Não foi possível criar o arquivo '%s'\n", arquivo_hash);
+        printf("Erro: Nao foi possivel criar o arquivo '%s'\n", arquivo_hash);
         return 0;
     }
     
@@ -245,7 +245,7 @@ int verificar_integridade(const char *nome_arquivo, const char *hash_fornecido) 
     printf("Hash fornecido: %s\n", hash_fornecido);
     
     if (!string_to_hash(hash_fornecido, hash_recebido)) {
-        printf("Erro: Hash fornecido é inválido (deve ter 64 caracteres hexadecimais)\n");
+        printf("Erro: Hash fornecido eh invalido (deve ter 64 caracteres hexadecimais)\n");
         return 0;
     }
     
@@ -257,11 +257,11 @@ int verificar_integridade(const char *nome_arquivo, const char *hash_fornecido) 
     printf("Hash calculado: %s\n", hash_calculado_string);
     
     if (memcmp(hash_calculado, hash_recebido, 32) == 0) {
-        printf("\n✅ RESULTADO: ARQUIVO AUTÊNTICO!\n");
-        printf("O arquivo não foi modificado.\n");
+        printf("\n[OK] RESULTADO: ARQUIVO AUTENTICO!\n");
+        printf("O arquivo nao foi modificado.\n");
         return 1;
     } else {
-        printf("\n❌ RESULTADO: ARQUIVO NÃO AUTÊNTICO!\n");
+        printf("\n[ERRO] RESULTADO: ARQUIVO NAO AUTENTICO!\n");
         printf("O arquivo foi modificado ou corrompido.\n");
         return 0;
     }
@@ -273,11 +273,11 @@ void modo_interativo() {
     char hash_string[65];
     
     do {
-        printf("\n=== SISTEMA DE VERIFICAÇÃO DE INTEGRIDADE ===\n");
+        printf("\n=== SISTEMA DE VERIFICACAO DE INTEGRIDADE ===\n");
         printf("1. Gerar hash de um arquivo\n");
         printf("2. Verificar integridade de um arquivo\n");
         printf("3. Sair\n");
-        printf("Escolha uma opção: ");
+        printf("Escolha uma opcao: ");
         scanf("%d", &opcao);
         getchar();
         
@@ -306,7 +306,7 @@ void modo_interativo() {
                 break;
                 
             default:
-                printf("Opção inválida!\n");
+                printf("Opcao invalida!\n");
         }
     } while(opcao != 3);
 }
@@ -327,7 +327,7 @@ void modo_comando(int argc, char *argv[]) {
         verificar_integridade(argv[2], argv[3]);
     }
     else {
-        printf("Comando inválido!\n");
+        printf("Comando invalido!\n");
         printf("Exemplos:\n");
         printf("  %s gerar documento.pdf\n", argv[0]);
         printf("  %s verificar documento.pdf 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\n", argv[0]);
@@ -336,7 +336,7 @@ void modo_comando(int argc, char *argv[]) {
 
 int main(int argc, char *argv[]) {
     printf("==========================================\n");
-    printf("=   VERIFICADOR DE INTEGRIDADE SHA256    =\n");
+    printf("=   SHA256 INTEGRITY VERIFIER            =\n");
     printf("==========================================\n");
     
     if (argc == 1) {
