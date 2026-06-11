@@ -10,7 +10,7 @@
 typedef struct {
     uint32_t estado[8];
     uint8_t buffer[64];
-    uint64_t contador;
+    uint64_t contador;  // contador em BITS
 } SHA256_CTX;
 
 static const uint32_t K[64] = {
@@ -106,7 +106,6 @@ static void sha256_update(SHA256_CTX *ctx, const uint8_t *dados, size_t tamanho)
         
         if (espaco == 63) {
             sha256_transform(ctx);
-            memset(ctx->buffer, 0, 64);
         }
     }
 }
@@ -114,25 +113,36 @@ static void sha256_update(SHA256_CTX *ctx, const uint8_t *dados, size_t tamanho)
 static void sha256_final(SHA256_CTX *ctx, uint8_t *saida) {
     uint64_t contador_bits = ctx->contador;
     size_t espaco = (size_t)((ctx->contador / 8) % 64);
+    uint8_t padding[64];
+    size_t pad_len;
     int i;
     
-    sha256_update(ctx, (const uint8_t*)"\x80", 1);
+    // Adiciona o byte 0x80
+    padding[0] = 0x80;
+    pad_len = 1;
     
-    if (espaco >= 56) {
-        while ((ctx->contador / 8) % 64 != 0) {
-            sha256_update(ctx, (const uint8_t*)"\x00", 1);
-        }
+    // Calcula quanto padding é necessário
+    if (espaco < 56) {
+        pad_len = 56 - espaco;
+    } else {
+        pad_len = 64 - espaco + 56;
     }
     
-    while ((ctx->contador / 8) % 64 != 56) {
-        sha256_update(ctx, (const uint8_t*)"\x00", 1);
+    // Adiciona os bytes de padding (zeros)
+    for (i = 1; i < pad_len; i++) {
+        padding[i] = 0;
     }
     
+    // Atualiza com o padding
+    sha256_update(ctx, padding, pad_len);
+    
+    // Adiciona o comprimento em bits (64 bits, big-endian)
     for (i = 7; i >= 0; i--) {
         uint8_t byte = (contador_bits >> (i * 8)) & 0xFF;
         sha256_update(ctx, &byte, 1);
     }
     
+    // Converte o estado final para bytes
     for (i = 0; i < 8; i++) {
         saida[i*4]   = (ctx->estado[i] >> 24) & 0xFF;
         saida[i*4+1] = (ctx->estado[i] >> 16) & 0xFF;
